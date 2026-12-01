@@ -11,8 +11,8 @@
      reprint next year reads exactly as the original did, even after her
      certificate is renewed.
    - It is never deleted or edited. A mistake is cancelled, with a reason,
-     and a new receipt issued under a new number — the same rule as voiding
-     a bill. Voiding the bill cancels its receipt.
+     and a replacement issued under the same number; the original stays on
+     record, stamped CANCELLED. Voiding the bill cancels its receipt.
    - It goes out as an A4 PDF, because that is what insurers' claim portals
      take and what prints cleanly.
 
@@ -140,10 +140,20 @@ export function defaultName(bill){
 }
 
 /* The receipt as it would be issued now — used for the preview. */
+/* A replacement keeps the number of the receipt it replaces: to the
+   patient and their insurer it is the same receipt, corrected. The
+   original stays on the bill, stamped CANCELLED, so the two can still be
+   told apart. */
+export function replacedReceipt(bill){
+  return cancelledReceipts(bill)[0] || null;
+}
+
 export function draftReceipt(bill, name, dx){
   const pay = paymentWording(bill);
+  const prior = replacedReceipt(bill);
   return {
-    no: receiptNo(S.settings.rcptNext || 1),
+    no: prior ? prior.no : receiptNo(S.settings.rcptNext || 1),
+    replaces: !!prior,
     issuedAt: new Date().toISOString(),
     name: String(name || "").trim(),
     dx: String(dx || "").trim(),
@@ -168,9 +178,11 @@ export async function issueReceipt(bill, name, dx){
 
   /* The counter is saved before the bill. If something fails between the
      two, the worst outcome is a skipped number; the other order could hand
-     the same number to two receipts. */
-  S.settings.rcptNext = Number(S.settings.rcptNext || 1) + 1;
-  await saveSettings();
+     the same number to two receipts. A replacement uses no new number. */
+  if (!rc.replaces){
+    S.settings.rcptNext = Number(S.settings.rcptNext || 1) + 1;
+    await saveSettings();
+  }
   await saveBill(bill);
   emit("bills-changed");
   return rc;
@@ -411,7 +423,7 @@ export async function drawReceipt(bill, rc, preview){
     y += 22;
   };
   block("Payment Method", rc.pay, rc.payDetail);
-  block("Diagnosis", rc.dx);
+  if (rc.dx) block("Diagnosis", rc.dx);   /* optional: left off when blank */
 
   /* signature, bottom right */
   const SW = 190, SX = R - SW;
@@ -429,12 +441,8 @@ export async function drawReceipt(bill, rc, preview){
   x.fillStyle = SOFT; x.font = "8.5px " + SANS;
   x.fillText("Practising Certificate No.: " + h.cert, SX + SW / 2, lineY + 27);
 
-  /* issued when — differs from the visit date when asked for later */
-  if (!preview){
-    x.textAlign = "left"; x.fillStyle = "#888888"; x.font = "8px " + SANS;
-    x.fillText("Receipt " + rc.no + " issued " + fmtDate(rc.issuedAt),
-               M, PH - M / 2);
-  }
+  /* The issue date is kept in the app (rc.issuedAt) but not printed: the
+     date on the receipt is the visit, which is the date of payment. */
 
   if (preview || rc.status === "cancelled"){
     const word = rc.status === "cancelled" ? "CANCELLED" : "PREVIEW";
@@ -549,7 +557,9 @@ function paint(){
   $("rcTitle").textContent = have ? "Receipt " + have.no : "Receipt for bill " + bill.no;
   $("rcStatus").textContent = have
     ? "Issued " + fmtDate(have.issuedAt) + ". It can't be changed — cancel it and issue a new one if something is wrong."
-    : "Check the details, then issue. Once issued, the receipt can't be edited.";
+    : replacedReceipt(bill)
+      ? "This replaces cancelled receipt " + replacedReceipt(bill).no + " and keeps its number. Once issued, it can't be edited."
+      : "Check the details, then issue. Once issued, the receipt can't be edited.";
 
   $("rcSetupMiss").hidden = !blocked;
   if (blocked) $("rcMissText").textContent = "Before the first receipt, add " + listWords(miss) + " in Setup.";
@@ -600,7 +610,7 @@ function localDay(iso){
 function readyToIssue(){
   const bill = current;
   return !!bill && !activeReceipt(bill) && !missingSetup().length && !needsPayMethod(bill)
-    && !!$("rcName").value.trim() && !!$("rcDx").value.trim();
+    && !!$("rcName").value.trim();
 }
 
 function paintPays(){
@@ -681,7 +691,7 @@ export function initReceipt(){
   $("rcCancel").addEventListener("click", async () => {
     const rc = current && activeReceipt(current);
     if (!rc) return;
-    if (!confirm("Cancel receipt " + rc.no + "?\n\nIt stays on record, marked cancelled. You can then issue a new receipt, which gets a new number. If the patient has already sent this one to their insurer, let them know.")) return;
+    if (!confirm("Cancel receipt " + rc.no + "?\n\nIt stays on record, marked cancelled. You can then issue a replacement, which keeps the same number. If the patient has already sent this one to their insurer, let them know.")) return;
     const why = prompt("Reason (optional) — e.g. wrong name, wrong diagnosis:", "");
     if (why === null) return;
     await cancelReceipt(current, why);

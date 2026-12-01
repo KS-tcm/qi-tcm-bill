@@ -3,7 +3,21 @@
 All notable changes to Qi TCM. The version number shown at the
 bottom of the Setup tab matches the newest entry here.
 
-## v2.3 — 1 December 2026
+## v2.4 — 1 December 2026
+
+### Changed
+- **No issue date on the receipt.** The only date printed is the visit
+  date, which is the date of payment. The app still records when each
+  receipt was issued, and shows it on the receipt screen.
+- **Diagnosis is optional.** Leave it blank and the Diagnosis line is left
+  off the receipt entirely. It still starts filled in from the patient's
+  last receipt; clear it if it doesn't apply.
+- **A replacement receipt keeps the original number.** Cancel a receipt and
+  issue again, and the new one carries the same number; the original stays
+  on the bill, stamped CANCELLED. No new number is used, so the sequence
+  only moves on for a new bill's first receipt. The receipt screen says
+  which receipt is being replaced.
+
 
 ### Added
 - **Official receipts, for patients claiming from insurance.** Open any
