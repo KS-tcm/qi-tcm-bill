@@ -23,6 +23,10 @@ bottom of the Setup tab matches the newest entry here.
     still tags each bill that has one.
 
 ### Changed
+- **Receipt payment method matches the bill again:** Cash, TnG or
+  DuitNow (or Package Credit, alone or with one of them), instead of
+  grouping TnG and DuitNow as "QR Payment". Receipts already issued keep
+  the wording they were issued with.
 - **Receipt numbers back to R2026-0001.** The TCM- prefix is dropped. Any
   receipt already issued with it keeps its number, since issued receipts
   don't change.

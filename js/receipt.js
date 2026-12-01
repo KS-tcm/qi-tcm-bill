@@ -105,10 +105,9 @@ export function paymentWording(bill){
   return { label: receiptPayLabel(bill), detail };
 }
 
-/* On a receipt the insurer only needs to know cash, QR or package — which
-   e-wallet the QR belonged to is her business, not theirs. */
+/* The receipt names the method exactly as the bill does — Cash, TnG or
+   DuitNow — so the two documents never disagree. */
 export function receiptMethod(pay){
-  if (pay === "TnG" || pay === "DuitNow") return "QR Payment";
   return pay || "";
 }
 
