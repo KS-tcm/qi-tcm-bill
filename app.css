@@ -560,3 +560,9 @@ table.sh td small{display:block;font-family:var(--sans);font-size:11.5px;color:v
 .rcwrap [hidden]{display:none !important}
 .rcform #rcStatus{margin:0 0 14px}
 .rcform #rcHistory:empty{display:none}
+
+/* Receipts tab */
+.rcpsearch{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.rcpsearch .btn{flex:none}
+.rcprow .rno{min-width:104px}
+.rcprow .rctag{margin-left:2px}

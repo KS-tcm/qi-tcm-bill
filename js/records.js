@@ -27,7 +27,10 @@ const selected = new Set();
 const MASK = "[RM ****]";
 function show(v){ return hideAmounts ? MASK : money(v); }
 
-function periodRange(){
+function periodRange(){ return rangeOf(period); }
+
+/* Shared with the Receipts tab, which keeps its own period. */
+export function rangeOf(period){
   const now = new Date();
   if (period.kind === "today") return { a: startOfDay(now), b: null, label: "Today" };
   if (period.kind === "week")  return { a: startOfWeek(now), b: null, label: "This week (from Monday)" };
@@ -42,7 +45,7 @@ function periodRange(){
   return { a:null, b:null, label:"All time" };
 }
 
-function inPeriod(b, r){
+export function inPeriod(b, r){
   const d = new Date(b.date);
   if (r.a && d < r.a) return false;
   if (r.b && d >= r.b) return false;
@@ -159,7 +162,7 @@ export function renderRecords(){
 
   paintEye();
   paintCombineBar(shownBills);
-  all(".periods button").forEach((btn) => btn.classList.toggle("on", btn.dataset.p === period.kind));
+  all("#panel-records .periods button").forEach((btn) => btn.classList.toggle("on", btn.dataset.p === period.kind));
   $("rangeBox").hidden = period.kind !== "custom";
   $("periodNote").textContent = r.label + " · voided bills are excluded from the sales figure.";
   paintBackupNote();
@@ -432,8 +435,8 @@ function paintEye(){
 }
 
 /* Inline so they work offline with no icon font. */
-const EYE_ON = "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M1.5 12S5 5.5 12 5.5 22.5 12 22.5 12 19 18.5 12 18.5 1.5 12 1.5 12Z'/><circle cx='12' cy='12' r='3.2'/></svg>";
-const EYE_OFF = "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M1.5 12S5 5.5 12 5.5c1.6 0 3 .34 4.2.87M22.5 12s-3.5 6.5-10.5 6.5c-1.7 0-3.2-.38-4.5-.97'/><path d='M9.9 9.9a3.2 3.2 0 0 0 4.3 4.3'/><path d='M3 3l18 18'/></svg>";
+export const EYE_ON = "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M1.5 12S5 5.5 12 5.5 22.5 12 22.5 12 19 18.5 12 18.5 1.5 12 1.5 12Z'/><circle cx='12' cy='12' r='3.2'/></svg>";
+export const EYE_OFF = "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M1.5 12S5 5.5 12 5.5c1.6 0 3 .34 4.2.87M22.5 12s-3.5 6.5-10.5 6.5c-1.7 0-3.2-.38-4.5-.97'/><path d='M9.9 9.9a3.2 3.2 0 0 0 4.3 4.3'/><path d='M3 3l18 18'/></svg>";
 
 /* Re-hides on every entry to the tab, not just the first. */
 export function resetAmountVisibility(){
@@ -448,7 +451,7 @@ export function initRecords(){
     renderRecords();
   });
 
-  all(".periods button").forEach((btn) => {
+  all("#panel-records .periods button").forEach((btn) => {
     btn.addEventListener("click", () => {
       period.kind = btn.dataset.p;
       if (period.kind === "custom" && !period.from){

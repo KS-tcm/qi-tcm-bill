@@ -30,7 +30,7 @@ export const TCM_LINE = "Registered Traditional & Complementary Medicine (T&CM) 
 /* ---------- the record ---------- */
 
 export function receiptNo(seq, at){
-  return "TCM-R" + new Date(at || Date.now()).getFullYear() + "-" + String(seq).padStart(4, "0");
+  return "R" + new Date(at || Date.now()).getFullYear() + "-" + String(seq).padStart(4, "0");
 }
 
 export function activeReceipt(bill){

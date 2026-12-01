@@ -3,6 +3,30 @@
 All notable changes to Qi TCM. The version number shown at the
 bottom of the Setup tab matches the newest entry here.
 
+## v2.5 — 1 December 2026
+
+### Added
+- **Receipts tab**, between Records and Setup. Every receipt issued,
+  newest first, cancelled ones included and marked (with the reason), and
+  replacements marked as such.
+  - The same period buttons as Records, by visit date — the date printed on
+    the receipt.
+  - Receipts, Cancelled and Total receipted at the top. Amounts are hidden
+    each time the tab is opened, like Records.
+  - Search by patient name, receipt number or bill number — for when a
+    patient asks for a receipt again.
+  - Tap a receipt to view it or share the PDF again.
+  - **Export CSV** of the receipts in the period, for her accounts or an
+    audit: receipt_no, visit_date, issued_date, patient, bill_no, amount,
+    payment_method, status, cancel_reason. The diagnosis is left out.
+  - Receipts are still made from a bill (open it, tap Receipt). Records
+    still tags each bill that has one.
+
+### Changed
+- **Receipt numbers back to R2026-0001.** The TCM- prefix is dropped. Any
+  receipt already issued with it keeps its number, since issued receipts
+  don't change.
+
 ## v2.4 — 1 December 2026
 
 ### Changed

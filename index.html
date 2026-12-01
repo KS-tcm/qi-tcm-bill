@@ -19,6 +19,7 @@
     <button class="tab" role="tab" aria-selected="true" data-tab="bill">Bill</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="patients">Patients</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="records">Records</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="receipts">Receipts</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="settings">Setup</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="link" id="linkTab" hidden>Link</button>
   </nav>
@@ -116,6 +117,43 @@
 
   <section class="panel" id="panel-link" hidden>
     <div id="linkBody"></div>
+  </section>
+
+  <section class="panel" id="panel-receipts" hidden>
+    <div class="card">
+      <h2>Period</h2>
+      <div class="periods" role="group" aria-label="Receipt period">
+        <button data-p="today">Today</button>
+        <button data-p="week">This week</button>
+        <button data-p="month">This month</button>
+        <button data-p="all">All time</button>
+        <button data-p="custom">Pick dates</button>
+      </div>
+      <div class="range" id="rcpRangeBox" hidden>
+        <input type="date" id="rcpFrom" aria-label="From date">
+        <input type="date" id="rcpTo" aria-label="To date">
+      </div>
+      <div class="periodNote" id="rcpPeriodNote"></div>
+    </div>
+    <div class="eyerow">
+      <button class="eye" id="btnRcpEye" aria-pressed="false" aria-label="Show amounts"></button>
+      <span>Amounts are hidden each time you open this tab.</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><u>Receipts</u><b id="stRcpCount">—</b></div>
+      <div class="stat"><u>Cancelled</u><b id="stRcpCancel">—</b></div>
+      <div class="stat"><u>Total receipted</u><b id="stRcpTotal">—</b></div>
+    </div>
+    <div class="card">
+      <h2>Receipts</h2>
+      <div class="rcpsearch">
+        <input class="search" type="search" id="rcpSearch" placeholder="Search name, receipt or bill number" autocomplete="off">
+        <button class="btn" id="btnRcpExport">Export CSV</button>
+      </div>
+      <div id="rcpList"></div>
+      <div class="empty" id="rcpEmpty">No receipts issued yet.</div>
+      <p class="note">Tap a receipt to view or share it again. To make a new one, open the bill (from Records or straight after billing) and tap Receipt.</p>
+    </div>
   </section>
 
   <section class="panel" id="panel-records" hidden>

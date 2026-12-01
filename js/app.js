@@ -6,13 +6,14 @@ import { S, boot, buildDump, applyDump } from "./state.js";
 import * as store from "./store.js";
 import { initSheet, closeSheet } from "./sheet.js";
 import { initReceipt } from "./receipt.js";
+import { initReceiptsTab, renderReceipts, resetReceiptAmounts } from "./receipts.js";
 import { initBilling, renderChips, renderDraft, paintPicked } from "./billing.js";
 import { initRecords, renderRecords, resetAmountVisibility } from "./records.js";
 import { initSettings, fillSettings, refreshCounters } from "./settings.js";
 import * as patients from "./patients.js";
 import * as linkbills from "./linkbills.js";
 
-const TABS = ["bill","patients","records","settings","link"];
+const TABS = ["bill","patients","records","receipts","settings","link"];
 
 export function goTab(name){
   all(".tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
@@ -21,6 +22,7 @@ export function goTab(name){
     if (el) el.hidden = (k !== name);
   });
   if (name === "records"){ resetAmountVisibility(); renderRecords(); }
+  if (name === "receipts"){ resetReceiptAmounts(); renderReceipts(); }
   if (name === "patients") patients.render();
   if (name === "settings") refreshCounters();
   if (name === "link")     linkbills.open();
@@ -82,6 +84,7 @@ async function start(){
   initTabs();
   initSheet();
   initReceipt();
+  initReceiptsTab();
   initBilling();
   initRecords();
   initSettings();
