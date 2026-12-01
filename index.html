@@ -206,6 +206,45 @@
     </div>
 
     <div class="card">
+      <h2>Receipts</h2>
+      <p class="note">Official receipts, for patients claiming from insurance. They're printed under your name as a registered practitioner, so these are the details on your practising certificate.</p>
+      <label class="field"><span>Your name, as registered</span><input id="sDrName" autocomplete="off"></label>
+      <div class="row2">
+        <label class="field"><span>Practising Certificate No.</span><input id="sDrCert" autocomplete="off"></label>
+        <label class="field"><span>Certificate expiry date</span><input id="sDrCertExp" type="date"></label>
+      </div>
+      <label class="field"><span>Address <em class="optional">— leave blank to use the practice address</em></span><textarea id="sDrAddr" rows="3"></textarea></label>
+      <div class="row2">
+        <label class="field"><span>Email</span><input id="sDrEmail" type="email" autocomplete="off"></label>
+        <label class="field"><span>Phone <em class="optional">— blank uses the practice phone</em></span><input id="sDrPhone" type="tel"></label>
+      </div>
+      <label class="field"><span>Next receipt number</span><input id="sRcptNext" type="number" min="1" inputmode="numeric"></label>
+      <p class="note" id="rcptNextNote"></p>
+
+      <div class="field">
+        <span>Signature</span>
+        <div id="signShow">
+          <img class="signprev" id="signPrev" alt="Your saved signature" hidden>
+          <p class="note" id="signNote"></p>
+          <div class="actions">
+            <button class="btn" id="signDraw">Draw signature</button>
+            <button class="btn quiet" id="signClear" hidden>Remove</button>
+          </div>
+        </div>
+        <div id="signEdit" hidden>
+          <canvas class="signpad" id="signPad"></canvas>
+          <p class="note">Sign inside the box with a finger or stylus.</p>
+          <div class="actions">
+            <button class="btn quiet" id="signRedo">Start again</button>
+            <button class="btn quiet" id="signCancel">Cancel</button>
+            <button class="btn solid wide" id="signSave">Save signature</button>
+          </div>
+        </div>
+      </div>
+      <p class="note">Open any issued bill and tap Receipt. Each receipt gets its own number, separate from bill numbers, and once issued it can't be edited, only cancelled and issued again.</p>
+    </div>
+
+    <div class="card">
       <h2>Payment QR codes</h2>
       <div class="qrset">
         <div class="qrcard">
@@ -275,9 +314,43 @@
     <button class="btn danger" id="btnVoid" hidden>Void bill</button>
     <button class="btn qrpay" id="btnSheetQr" hidden>Show QR</button>
     <button class="btn qrpay" id="btnSheetQr2" hidden>Show QR</button>
+    <button class="btn rcbtn" id="btnReceipt" hidden>Receipt</button>
     <button class="btn solid" id="btnSheetIssue" hidden>Issue bill</button>
     <button class="btn" id="btnClose">Close</button>
     <button class="btn solid" id="btnShare">Send</button>
+  </div>
+</div>
+
+<div class="rcwrap" id="rcWrap" hidden>
+  <div class="rcscroll">
+    <div class="rcbody">
+      <div class="rcform">
+        <h2 id="rcTitle">Receipt</h2>
+        <p class="note" id="rcStatus"></p>
+        <div id="rcSetupMiss" hidden>
+          <p class="note warnish" id="rcMissText"></p>
+          <div class="actions"><button class="btn wide" id="rcGoSetup">Open Setup</button></div>
+        </div>
+        <div id="rcFields">
+          <label class="field"><span>Patient name <em class="optional">— as on their IC</em></span><input id="rcName" maxlength="80" autocomplete="off"></label>
+          <label class="field"><span>Diagnosis <em class="optional">— one line</em></span><input id="rcDx" maxlength="120" autocomplete="off" placeholder="e.g. Lower back pain"></label>
+          <p class="note" id="rcDxNote"></p>
+          <div class="field" id="rcPayField" hidden>
+            <span>How did they pay? A receipt has to say.</span>
+            <div class="rcpays" id="rcPays" role="group" aria-label="Payment method"></div>
+          </div>
+          <p class="note warnish" id="rcWarn" hidden></p>
+        </div>
+        <p class="note" id="rcHistory"></p>
+      </div>
+      <div class="rcpreview" id="rcPreviewBox"><img id="rcImg" alt="Receipt preview"></div>
+    </div>
+  </div>
+  <div class="sheetbar" id="rcBar">
+    <button class="btn danger" id="rcCancel" hidden>Cancel receipt</button>
+    <button class="btn" id="rcClose">Close</button>
+    <button class="btn solid" id="rcIssue" hidden>Issue receipt</button>
+    <button class="btn solid" id="rcShare" hidden>Share PDF</button>
   </div>
 </div>
 

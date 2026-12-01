@@ -8,6 +8,7 @@ import { isVoid, live, lineSubtotal, cashTaken, creditUsed, eligibleForDiscount,
 import * as packages from "./packages.js";
 import { renderSheet } from "./sheet.js";
 import { findPatient, renderPackageRows, billTag } from "./patients.js";
+import { activeReceipt } from "./receipt.js";
 import { saveBackup, readBackupFile, daysSince } from "./backup.js";
 
 const period = { kind:"month", from:"", to:"" };
@@ -81,6 +82,7 @@ export function renderRecords(){
       + (b.mode === "backdated" ? " · backdated" : "") + "</i></span>"
       + (isVoid(b) ? "<span class='vtag'>VOID</span>" : "")
       + billTag(b)
+      + (activeReceipt(b) ? "<span class='rctag'>Receipt</span>" : "")
       + "<span class='ramt'>" + show(typeof b.balanceDue === "number" ? b.balanceDue : b.total) + "</span>";
     main.addEventListener("click", () => {
       /* while selecting, the row is a target to tick rather than a bill to
@@ -115,7 +117,12 @@ export function renderRecords(){
     const sel = document.createElement("select");
     sel.className = "pay" + (b.pay ? " set" : "");
     sel.setAttribute("aria-label", "Payment method for bill " + b.no);
-    sel.disabled = isVoid(b);
+    /* A receipt states how the bill was paid. Changing the method afterwards
+       would leave the patient holding a receipt that disagrees with the
+       record, so it is fixed once a receipt exists. */
+    const rcHeld = activeReceipt(b);
+    sel.disabled = isVoid(b) || !!rcHeld;
+    if (rcHeld) sel.title = "Fixed by receipt " + rcHeld.no;
     const blank = document.createElement("option");
     blank.value = ""; blank.textContent = "Payment…";
     sel.appendChild(blank);
@@ -312,7 +319,8 @@ function exportCsv(){
   const rows = [["bill_no","status","date","time","entry_mode","issued_at","voided_at","void_reason",
                  "customer","patient_no","patient_ic_last4","payment_method","category","item","qty",
                  "unit_price","line_total","line_in_discount","line_subtotal","bill_subtotal",
-                 "bill_discount","bill_rounding","bill_total","credit_applied","balance_due"]];
+                 "bill_discount","bill_rounding","bill_total","credit_applied","balance_due",
+                 "receipt_no"]];
   S.bills.slice().reverse().forEach((b) => {
     const d = new Date(b.date);
     const issued = b.issuedAt ? new Date(b.issuedAt) : d;
@@ -333,7 +341,8 @@ function exportCsv(){
                  b.sub.toFixed(2),
                  (b.discAmt || 0).toFixed(2), (b.roundAdj || 0).toFixed(2), b.total.toFixed(2),
                  (b.creditApplied || 0).toFixed(2),
-                 (typeof b.balanceDue === "number" ? b.balanceDue : b.total).toFixed(2)]);
+                 (typeof b.balanceDue === "number" ? b.balanceDue : b.total).toFixed(2),
+                 activeReceipt(b) ? activeReceipt(b).no : ""]);
     });
   });
   const csv = "﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\n");

@@ -3,6 +3,53 @@
 All notable changes to Qi TCM. The version number shown at the
 bottom of the Setup tab matches the newest entry here.
 
+## v2.3 — 1 December 2026
+
+### Added
+- **Official receipts, for patients claiming from insurance.** Open any
+  issued bill and tap **Receipt**. She checks the patient's name, types a
+  one-line diagnosis, and issues it; **Share PDF** sends an A4 PDF through
+  the share sheet (WhatsApp, email, Drive).
+  - The page carries her name, "Registered Traditional & Complementary
+    Medicine (T&CM) Practitioner", practising certificate number and expiry,
+    address, email and phone, left-aligned, with the logo mark on the right
+    (the mark only, without the "Qi TCM" lettering — the clinic isn't a
+    registered business). Then OFFICIAL RECEIPT, right-aligned; receipt
+    number, date and patient name; the line items and total; payment method;
+    diagnosis; and her signature with her name and certificate number under
+    it. The issue date is printed small at the foot, without a time.
+  - **Setup → Receipts** holds those details, the next receipt number, and
+    a signature pad. She signs once; it goes on every receipt. Address and
+    phone fall back to the practice ones if left blank.
+  - **Own numbering**, TCM-R2026-0001 onward, separate from bill numbers. Only
+    bills that get a receipt use one, so the sequence has no gaps.
+  - **Fixed once issued.** Her details, the name, the diagnosis and the
+    payment wording are copied onto the receipt, so a reprint reads exactly
+    like the original even after her certificate is renewed or she redraws
+    her signature (every signature version is kept for that reason). A
+    mistake is cancelled with a reason and a new receipt issued under a new
+    number; the cancelled one stays on record, marked.
+  - **Voiding a bill cancels its receipt.**
+  - **Payment method** reads Cash, QR Payment (TnG and DuitNow both), or
+    Package Credit — the insurer doesn't need to know which e-wallet.
+  - **Paid with package credit:** the treatments at full price, payment
+    method Package Credit, and a line naming the package — "RM 150.00 from
+    prepaid package PKG-0007". Part-paid bills read "Package Credit + QR
+    Payment" (or + Cash) with the remainder on its own line.
+  - The patient name starts from the patient record (the name on their IC)
+    rather than whatever was typed on the bill. The diagnosis starts from
+    the patient's last receipt, and says so.
+  - Can't be issued until her name, certificate number and signature are in
+    Setup, or while the bill has no payment method — the receipt screen asks
+    for it. Warns if her certificate expiry in Setup is before the visit.
+- Records: a **Receipt** tag on rows that have one, and the payment method
+  is locked once a receipt states it. The detailed CSV gains a
+  `receipt_no` column. The diagnosis is deliberately not in any CSV.
+
+### Changed
+- An issued bill's bottom bar now has six buttons. In one row on a
+  landscape tablet; narrower, the two QR buttons take the top row.
+
 ## v2.2 — 19 November 2026
 
 ### Changed

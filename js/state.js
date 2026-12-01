@@ -41,7 +41,10 @@ export const DEFAULT_SETTINGS = {
   pkgNext:1,                /* running package number */
   showBillNo:true,          /* print the bill number on the bill itself */
   encrypt:true,             /* encrypted backups by default */
-  lastBackup:""             /* ISO date of the last backup she saved */
+  lastBackup:"",            /* ISO date of the last backup she saved */
+  /* receipts: printed as she is registered, not as the business */
+  drName:"", drCert:"", drCertExp:"", drAddr:"", drEmail:"", drPhone:"",
+  rcptNext:1                /* running receipt number */
 };
 
 export const S = {
@@ -53,6 +56,10 @@ export const S = {
   redemptions: [],     /* Phase 2 */
   meta: {},
   qr: {},              /* { tng, duitnow } as data URLs, set in Setup */
+  /* Her signature for receipts. Every version she has drawn is kept, and
+     each receipt records which one it was signed with, so reprinting an old
+     receipt after she redraws it still shows the signature it went out with. */
+  sign: { cur:"", all:{} },
   draft: newDraft(),
   shown: null
 };
@@ -76,6 +83,7 @@ export function saveSettings(){ return store.putKV("settings", S.settings); }
 export function saveTreatments(){ return store.putKV("treatments", S.treatments); }
 export function saveMeta(){ return store.putKV("meta", S.meta); }
 export function saveQr(){ return store.putKV("qr", S.qr); }
+export function saveSign(){ return store.putKV("sign", S.sign); }
 export function saveBill(b){ return store.putRecord("bills", b); }
 export function savePatient(p){ return store.putRecord("patients", p); }
 
@@ -91,6 +99,7 @@ export function buildDump(){
     savedAt: new Date().toISOString(),
     cfg: S.settings,
     qr: S.qr,
+    sign: S.sign,
     tx: S.treatments,
     bills: S.bills,
     patients: S.patients,
@@ -102,6 +111,7 @@ export function buildDump(){
 export function applyDump(d){
   S.settings   = Object.assign({}, DEFAULT_SETTINGS, d.cfg || {});
   S.qr         = d.qr || {};
+  S.sign       = normaliseSign(d.sign);
   S.treatments = d.tx || DEFAULT_TX.slice();
   S.bills      = (d.bills || []).map(normaliseBill);
   S.patients   = d.patients || [];
@@ -111,12 +121,21 @@ export function applyDump(d){
   return Promise.all([
     store.putKV("settings", S.settings),
     store.putKV("qr", S.qr),
+    store.putKV("sign", S.sign),
     store.putKV("treatments", S.treatments),
     store.replaceAll("bills", S.bills),
     store.replaceAll("patients", S.patients),
     store.replaceAll("packages", S.packages),
     store.replaceAll("redemptions", S.redemptions)
   ]);
+}
+
+export function normaliseSign(v){
+  if (!v || typeof v !== "object") return { cur:"", all:{} };
+  return { cur: v.cur || "", all: v.all || {} };
+}
+export function currentSign(){
+  return (S.sign && S.sign.cur && S.sign.all[S.sign.cur]) || "";
 }
 
 /* Bills from before v2.0 have no id and no patient link. */
@@ -167,6 +186,8 @@ export async function boot(){
     S.settings    = Object.assign({}, DEFAULT_SETTINGS, loaded.kv.settings || {});
     S.treatments  = loaded.kv.treatments || DEFAULT_TX.slice();
     S.meta        = loaded.kv.meta || {};
+    S.qr          = loaded.kv.qr || {};
+    S.sign        = normaliseSign(loaded.kv.sign);
     S.bills       = (loaded.bills || []).map(normaliseBill);
     S.patients    = loaded.rescued.patients || [];
     S.packages    = loaded.rescued.packages || [];
@@ -182,6 +203,7 @@ export async function boot(){
     S.treatments  = loaded.kv.treatments || DEFAULT_TX.slice();
     S.meta        = loaded.kv.meta || {};
     S.qr          = loaded.kv.qr || {};
+    S.sign        = normaliseSign(loaded.kv.sign);
     S.bills       = (loaded.bills || []).map(normaliseBill);
     S.patients    = loaded.patients || [];
     S.packages    = loaded.packages || [];

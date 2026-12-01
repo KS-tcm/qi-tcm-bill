@@ -1,14 +1,17 @@
 /* The Setup tab: practice details, bill numbering, price list, backup
    passphrase, and the danger zone. */
 
-import { $, all, esc, toast, emit, on, APP_VERSION, fmtDate } from "./util.js";
-import { S, saveSettings, saveTreatments, saveQr } from "./state.js";
+import { $, all, esc, toast, emit, on, APP_VERSION, fmtDate, uid } from "./util.js";
+import { S, saveSettings, saveTreatments, saveQr, saveSign, currentSign } from "./state.js";
+import { receiptNo } from "./receipt.js";
 import { renderChips } from "./billing.js";
 import * as store from "./store.js";
 
 const SFIELDS = {
   sName:"name", sAddr:"addr", sPhone:"phone", sReg:"reg",
-  sFoot:"foot", sPrefix:"prefix", sSeal:"seal"
+  sFoot:"foot", sPrefix:"prefix", sSeal:"seal",
+  sDrName:"drName", sDrCert:"drCert", sDrCertExp:"drCertExp",
+  sDrAddr:"drAddr", sDrEmail:"drEmail", sDrPhone:"drPhone"
 };
 
 /* Variable treatments are ordinary treatments (same category, same discount
@@ -89,12 +92,26 @@ export function refreshCounters(){
   const bill = $("sNext"), pat = $("sPatNext");
   if (bill && document.activeElement !== bill) bill.value = S.settings.next;
   if (pat && document.activeElement !== pat) pat.value = S.settings.patNext || 1;
+  const rc = $("sRcptNext");
+  if (rc && document.activeElement !== rc) rc.value = S.settings.rcptNext || 1;
+  paintReceiptNotes();
+}
+
+function paintReceiptNotes(){
+  const n = $("rcptNextNote");
+  if (n) n.textContent = "The next receipt will be " + receiptNo(S.settings.rcptNext || 1) + ".";
+  /* show what a blank field falls back to, so she can see it is covered */
+  if ($("sDrAddr")) $("sDrAddr").placeholder = S.settings.addr || "";
+  if ($("sDrPhone")) $("sDrPhone").placeholder = S.settings.phone || "";
 }
 
 export function fillSettings(){
   Object.keys(SFIELDS).forEach((id) => { $(id).value = S.settings[SFIELDS[id]] || ""; });
   $("sNext").value = S.settings.next;
   $("sPatNext").value = S.settings.patNext || 1;
+  $("sRcptNext").value = S.settings.rcptNext || 1;
+  paintReceiptNotes();
+  paintSign();
   $("brandName").textContent = S.settings.name || "Clinic";
   $("sEncrypt").checked = !!S.settings.encrypt;
   $("sShowBillNo").checked = S.settings.showBillNo !== false;
@@ -153,6 +170,119 @@ function onQrFile(e, key){
   reader.readAsDataURL(f);
 }
 
+/* ---------- signature ----------
+   Drawn once here and placed on every receipt. Ink is dark blue, which is
+   what a signed paper receipt looks like. Saved trimmed to the ink, so it
+   sits properly on the signature line whatever part of the box she used. */
+const INK = "#1F3A8A";
+let pad = { ctx:null, drawing:false, inked:false, minX:0, minY:0, maxX:0, maxY:0, last:null };
+
+function paintSign(){
+  const has = !!currentSign();
+  $("signPrev").hidden = !has;
+  if (has) $("signPrev").src = currentSign();
+  $("signNote").textContent = has
+    ? "Saved. It's placed on every receipt."
+    : "No signature yet. Receipts can't be issued without one.";
+  $("signDraw").textContent = has ? "Redraw" : "Draw signature";
+  $("signClear").hidden = !has;
+}
+
+function startPad(){
+  $("signShow").hidden = true;
+  $("signEdit").hidden = false;
+  const c = $("signPad");
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth || 600, h = c.clientHeight || 180;
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  pad.ctx = c.getContext("2d");
+  pad.inked = false; pad.drawing = false;
+  pad.minX = Infinity; pad.minY = Infinity; pad.maxX = -Infinity; pad.maxY = -Infinity;
+  if (!pad.ctx) return;
+  pad.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  pad.ctx.clearRect(0, 0, w, h);
+  pad.ctx.strokeStyle = INK; pad.ctx.lineWidth = 2.6;
+  pad.ctx.lineCap = "round"; pad.ctx.lineJoin = "round";
+}
+
+function endPad(){
+  $("signShow").hidden = false;
+  $("signEdit").hidden = true;
+  paintSign();
+}
+
+function padPoint(e){
+  const r = $("signPad").getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+function grow(p){
+  pad.minX = Math.min(pad.minX, p.x); pad.minY = Math.min(pad.minY, p.y);
+  pad.maxX = Math.max(pad.maxX, p.x); pad.maxY = Math.max(pad.maxY, p.y);
+}
+
+function initSignPad(){
+  const c = $("signPad");
+  c.addEventListener("pointerdown", (e) => {
+    if (!pad.ctx) return;
+    e.preventDefault();
+    if (c.setPointerCapture) { try { c.setPointerCapture(e.pointerId); } catch (err) {} }
+    pad.drawing = true;
+    const p = padPoint(e);
+    pad.last = p; grow(p);
+    pad.ctx.beginPath(); pad.ctx.arc(p.x, p.y, 1.3, 0, Math.PI * 2);
+    pad.ctx.fillStyle = INK; pad.ctx.fill();
+    pad.inked = true;
+  });
+  c.addEventListener("pointermove", (e) => {
+    if (!pad.drawing || !pad.ctx) return;
+    e.preventDefault();
+    const p = padPoint(e);
+    const mid = { x:(pad.last.x + p.x) / 2, y:(pad.last.y + p.y) / 2 };
+    pad.ctx.beginPath();
+    pad.ctx.moveTo(pad.last.x, pad.last.y);
+    pad.ctx.quadraticCurveTo(pad.last.x, pad.last.y, mid.x, mid.y);
+    pad.ctx.lineTo(p.x, p.y);
+    pad.ctx.stroke();
+    pad.last = p; grow(p);
+  });
+  ["pointerup","pointercancel","pointerleave"].forEach((t) =>
+    c.addEventListener(t, () => { pad.drawing = false; }));
+
+  $("signDraw").addEventListener("click", startPad);
+  $("signRedo").addEventListener("click", startPad);
+  $("signCancel").addEventListener("click", endPad);
+  $("signSave").addEventListener("click", () => {
+    if (!pad.ctx || !pad.inked){ toast("Sign inside the box first."); return; }
+    const dpr = window.devicePixelRatio || 1;
+    const m = 6;
+    const sx = Math.max(0, (pad.minX - m) * dpr), sy = Math.max(0, (pad.minY - m) * dpr);
+    const sw = Math.min(c.width - sx, (pad.maxX - pad.minX + m * 2) * dpr);
+    const sh = Math.min(c.height - sy, (pad.maxY - pad.minY + m * 2) * dpr);
+    /* kept small: it rides along in every backup and daily snapshot */
+    const scale = Math.min(1, 600 / sw, 200 / sh);
+    const out = document.createElement("canvas");
+    out.width = Math.max(1, Math.round(sw * scale));
+    out.height = Math.max(1, Math.round(sh * scale));
+    out.getContext("2d").drawImage(c, sx, sy, sw, sh, 0, 0, out.width, out.height);
+    const id = uid();
+    S.sign.all[id] = out.toDataURL("image/png");
+    S.sign.cur = id;
+    saveSign();
+    endPad();
+    toast("Signature saved.");
+  });
+  $("signClear").addEventListener("click", () => {
+    if (!currentSign()) return;
+    if (!confirm("Remove your saved signature?\n\nReceipts already issued keep the signature they were issued with. New ones can't be issued until you draw it again.")) return;
+    /* only the pointer goes: issued receipts still need the image */
+    S.sign.cur = "";
+    saveSign();
+    paintSign();
+    toast("Signature removed.");
+  });
+}
+
 function paintPassNote(){
   const n = $("passNote");
   if (S.settings.passphrase){
@@ -168,8 +298,16 @@ export function initSettings(){
       S.settings[SFIELDS[id]] = e.target.value;
       saveSettings();
       if (id === "sName") $("brandName").textContent = S.settings.name || "Clinic";
+      if (id === "sAddr" || id === "sPhone") paintReceiptNotes();
     });
   });
+
+  $("sRcptNext").addEventListener("input", (e) => {
+    S.settings.rcptNext = Math.max(1, parseInt(e.target.value, 10) || 1);
+    saveSettings();
+    paintReceiptNotes();
+  });
+  initSignPad();
 
   $("sNext").addEventListener("input", (e) => {
     S.settings.next = Math.max(1, parseInt(e.target.value, 10) || 1);

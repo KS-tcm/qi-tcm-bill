@@ -1,11 +1,12 @@
 /* The full-screen bill and estimate, and the canvas version that goes out
    over WhatsApp. Both renderers show the same thing; keep them in step. */
 
-import { $, esc, money, fmtDate, fmtTime, toast, emit, LOGO, LOGO_SRC } from "./util.js";
+import { $, esc, money, fmtDate, fmtTime, toast, emit, on, LOGO, LOGO_SRC } from "./util.js";
 import { S } from "./state.js";
 import { isVoid, discScopeNote } from "./money.js";
 import * as packages from "./packages.js";
 import { openQr, initQr, QR_METHODS } from "./qr.js";
+import { canReceipt, activeReceipt, openReceipt, cancelReceipt } from "./receipt.js";
 
 /* What the customer actually hands over. */
 function billDue(bill){
@@ -160,17 +161,32 @@ export function renderSheet(bill, animate){
   const isEstimate = !bill.no && !combined;
   $("btnSheetIssue").hidden = !isEstimate;
 
+  /* An official receipt, for insurance claims, made from an issued bill. */
+  const rcBtn = $("btnReceipt");
+  const hasRc = !!activeReceipt(bill);
+  rcBtn.hidden = !canReceipt(bill);
+  rcBtn.textContent = hasRc ? "View receipt" : "Receipt";
+
   const shown_ = 2 + (canVoid ? 1 : 0) + (showQrBtn ? 1 : 0)
-               + (qrBtn2.hidden ? 0 : 1) + (isEstimate ? 1 : 0);
+               + (qrBtn2.hidden ? 0 : 1) + (isEstimate ? 1 : 0) + (rcBtn.hidden ? 0 : 1);
   const bar = $("sheetBar");
   bar.classList.toggle("three", shown_ === 3);
   bar.classList.toggle("four", shown_ === 4);
-  bar.classList.toggle("five", shown_ >= 5);
+  bar.classList.toggle("five", shown_ === 5);
+  bar.classList.toggle("six", shown_ >= 6);
 
   S.shown = bill;
   $("sheetWrap").hidden = false;
   document.body.classList.add("locked");
 }
+
+/* Issuing or cancelling a receipt happens on top of the bill; when she
+   comes back to it the button should say what is now true. */
+on("bills-changed", () => {
+  const b = S.shown;
+  if (!b || $("sheetWrap").hidden) return;
+  $("btnReceipt").textContent = activeReceipt(b) ? "View receipt" : "Receipt";
+});
 
 export function closeSheet(){
   $("sheetWrap").hidden = true;
@@ -431,8 +447,9 @@ export function initSheet(){
      importing it, which would close a cycle since billing imports this. */
   $("btnSheetIssue").addEventListener("click", () => emit("issue-from-estimate"));
   $("btnClose").addEventListener("click", closeSheet);
+  $("btnReceipt").addEventListener("click", () => { if (S.shown) openReceipt(S.shown); });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !$("sheetWrap").hidden) closeSheet();
+    if (e.key === "Escape" && !$("sheetWrap").hidden && $("rcWrap").hidden) closeSheet();
   });
 
   $("btnVoid").addEventListener("click", async () => {
@@ -452,12 +469,15 @@ export function initSheet(){
     let extra = "";
     if (givingBack > 0) extra = "\n\n" + money(givingBack) + " of package credit goes back onto the customer's balance.";
     else if (sells.length) extra = "\n\nThe package sold on this bill (" + sells[0].no + ") is cancelled with it.";
+    const rcHeld = activeReceipt(b);
+    if (rcHeld) extra += "\n\nReceipt " + rcHeld.no + " is cancelled with it. If the patient has sent it to their insurer, let them know.";
 
     if (!confirm("Void bill " + b.no + "?\n\nIt stays in your records, marked void and excluded from all totals. It can't be un-voided \u2014 you issue a new bill instead." + extra)) return;
     const why = prompt("Reason (optional) \u2014 e.g. wrong name, wrong treatment:", "");
     if (why === null) return;
 
     const out = await packages.voidBill(b, why);
+    if (rcHeld) await cancelReceipt(b, "Bill voided" + (why ? " — " + why : ""));
     renderSheet(b, false);
     emit("bills-changed");
     emit("packages-changed");

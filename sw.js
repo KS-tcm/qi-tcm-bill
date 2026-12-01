@@ -8,7 +8,7 @@
    version.json is deliberately never cached — it's how the running app finds
    out that a newer build has been published. */
 
-const VERSION = "2.2";
+const VERSION = "2.3";
 const CACHE = "qi-tcm-v" + VERSION;
 const ASSETS = [
   "./",
@@ -16,6 +16,7 @@ const ASSETS = [
   "./app.css",
   "./manifest.webmanifest",
   "./logo.png",
+  "./logo-mark.png",
   "./icon-192.png",
   "./icon-512.png",
   "./js/app.js",
@@ -31,7 +32,8 @@ const ASSETS = [
   "./js/linkbills.js",
   "./js/settings.js",
   "./js/packages.js",
-  "./js/qr.js"
+  "./js/qr.js",
+  "./js/receipt.js"
 ];
 
 self.addEventListener("install", (e) => {

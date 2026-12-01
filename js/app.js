@@ -4,7 +4,8 @@
 import { $, all, toast, emit, on, APP_VERSION } from "./util.js";
 import { S, boot, buildDump, applyDump } from "./state.js";
 import * as store from "./store.js";
-import { initSheet } from "./sheet.js";
+import { initSheet, closeSheet } from "./sheet.js";
+import { initReceipt } from "./receipt.js";
 import { initBilling, renderChips, renderDraft, paintPicked } from "./billing.js";
 import { initRecords, renderRecords, resetAmountVisibility } from "./records.js";
 import { initSettings, fillSettings, refreshCounters } from "./settings.js";
@@ -80,6 +81,7 @@ async function start(){
 
   initTabs();
   initSheet();
+  initReceipt();
   initBilling();
   initRecords();
   initSettings();
@@ -119,7 +121,7 @@ async function start(){
   else goTab("bill");
 }
 
-on("go-tab", goTab);
+on("go-tab", (name) => { closeSheet(); goTab(name); });
 on("restore-dump", async (dump) => {
   await applyDump(dump);
   emit("restored");
